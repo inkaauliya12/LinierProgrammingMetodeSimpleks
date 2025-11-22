@@ -1,14 +1,296 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
-  <link href='/style.css' rel='stylesheet'>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kerja (konversi GUI MATLAB → HTML)</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#3b82f6; --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    body{margin:0; padding:28px; background:linear-gradient(180deg,#071026 0%, #07162a 100%); color:#e6eef8;}
+    .container{max-width:1100px;margin:0 auto; display:grid; gap:18px; grid-template-columns: 360px 1fr;}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:16px; box-shadow: 0 6px 18px rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.03);}
+    h1{font-size:18px;margin:0 0 12px 0}
+    label{display:block;font-size:13px;color:var(--muted); margin-bottom:6px}
+    input[type="text"], input[type="number"], textarea, select{width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.06); background:var(--glass); color:inherit; outline:none}
+    textarea{min-height:90px; resize:vertical}
+    .row{display:flex; gap:8px}
+    .row > *{flex:1}
+    button{background:var(--accent); color:white; padding:8px 12px; border-radius:10px; border:none; cursor:pointer; font-weight:600}
+    .btn-muted{background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted)}
+    .controls{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+    .table-wrap{overflow:auto; background:rgba(255,255,255,0.01); padding:12px; border-radius:10px}
+    table{border-collapse:collapse; min-width:480px; width:100%}
+    th, td{border:1px solid rgba(255,255,255,0.04); padding:8px; text-align:center; font-size:14px}
+    th{background:rgba(255,255,255,0.02); font-weight:600}
+    .left-col{background:rgba(0,0,0,0.15); font-weight:600}
+    .status{font-size:13px;color:var(--muted); margin-top:8px}
+    .img-area{display:flex; gap:12px; align-items:center}
+    img#displayImg{max-width:240px; border-radius:8px; border:1px solid rgba(255,255,255,0.04)}
+    .note{font-size:12px;color:var(--muted); margin-top:6px}
+    @media (max-width:880px){ .container{grid-template-columns:1fr} }
+  </style>
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <button onclick="console.log('hello');">Press me</button>
-  <script defer type="text/javascript" src="/main.js"></script>
+  <div class="container">
+    <!-- Left controls -->
+    <div class="card">
+      <h1>Kontrol Tabel</h1>
+
+      <label>Jumlah Baris</label>
+      <input id="rows" type="number" min="1" value="3" />
+
+      <label>Jumlah Kolom</label>
+      <input id="cols" type="number" min="1" value="3" />
+
+      <div class="controls" style="margin-top:10px">
+        <button id="createTable">Buat Tabel</button>
+        <button id="clearAll" class="btn-muted">Hapus Semua</button>
+      </div>
+
+      <hr style="margin:12px 0;border-color:rgba(255,255,255,0.03)">
+
+      <label>Nama Baris (pisah pakai koma)</label>
+      <input id="rowNames" type="text" placeholder="Baris 1,Baris 2,Baris 3" />
+
+      <label>Nama Kolom (pisah pakai koma)</label>
+      <input id="colNames" type="text" placeholder="Kolom 1,Kolom 2,Kolom 3" />
+
+      <div class="controls">
+        <button id="applyNames">Terapkan Nama</button>
+      </div>
+
+      <hr style="margin:12px 0;border-color:rgba(255,255,255,0.03)">
+
+      <label>Input Matriks (baris dipisah '.' , kolom dipisah ',')</label>
+      <textarea id="matrixText" placeholder="1,2,3.4,5,6.7,8,9"></textarea>
+
+      <div class="controls">
+        <button id="fillFromText">Isi Matriks</button>
+        <button id="checkNumbers" class="btn-muted">Check (Pos/Neg/0)</button>
+      </div>
+
+      <div class="status" id="statusText">Status: Tabel belum dibuat</div>
+
+      <hr style="margin:12px 0;border-color:rgba(255,255,255,0.03)">
+
+      <label>Tampilkan Gambar (opsional)</label>
+      <div class="img-area">
+        <input id="imgInput" type="file" accept="image/*" />
+        <img id="displayImg" src="" alt="gambar1.png (placeholder)" />
+      </div>
+      <div class="note">Jika tidak upload, kolom gambar akan kosong.</div>
+    </div>
+
+    <!-- Right: table & preview -->
+    <div class="card">
+      <h1>Tabel & Preview</h1>
+      <div class="table-wrap" id="tableWrap">
+        <table id="dataTable">
+          <!-- dynamic -->
+        </table>
+      </div>
+
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+        <button id="setTableMade">Tabel telah dibuat (set status)</button>
+        <button id="exportCsv" class="btn-muted">Export CSV</button>
+      </div>
+
+      <div class="note" style="margin-top:10px">Klik sel untuk mengedit nilainya langsung. Nama baris/kolom diterapkan ke header.</div>
+    </div>
+  </div>
+
+  <script>
+    // Helper utilities
+    const $ = (id)=>document.getElementById(id);
+    let currentData = []; // 2D numeric/string array
+    let rowNames = [];
+    let colNames = [];
+
+    function buildEmptyTable(rows, cols){
+      currentData = Array.from({length:rows}, ()=> Array.from({length:cols}, ()=>"0"));
+      rowNames = Array.from({length:rows}, (_,i)=>`Baris ${i+1}`);
+      colNames = Array.from({length:cols}, (_,i)=>`Kolom ${i+1}`);
+      renderTable();
+      $('statusText').textContent = 'Status: Tabel dibuat';
+    }
+
+    function renderTable(){
+      const table = $('dataTable');
+      table.innerHTML = '';
+      // header row (with an empty top-left corner for row labels)
+      const thead = document.createElement('thead');
+      const htr = document.createElement('tr');
+      const corner = document.createElement('th');
+      corner.textContent = '';
+      htr.appendChild(corner);
+      for(let c=0;c<colNames.length;c++){
+        const th = document.createElement('th');
+        th.contentEditable = true;
+        th.innerText = colNames[c];
+        th.dataset.col = c;
+        th.addEventListener('input', (e)=>{
+          colNames[+e.target.dataset.col] = e.target.innerText.trim() || `Kolom ${+e.target.dataset.col+1}`;
+        });
+        htr.appendChild(th);
+      }
+      thead.appendChild(htr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      for(let r=0;r<currentData.length;r++){
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.className = 'left-col';
+        th.contentEditable = true;
+        th.innerText = rowNames[r];
+        th.dataset.row = r;
+        th.addEventListener('input', (e)=>{
+          rowNames[+e.target.dataset.row] = e.target.innerText.trim() || `Baris ${+e.target.dataset.row+1}`;
+        });
+        tr.appendChild(th);
+
+        for(let c=0;c<currentData[r].length;c++){
+          const td = document.createElement('td');
+          td.contentEditable = true;
+          td.innerText = currentData[r][c];
+          td.dataset.r = r; td.dataset.c = c;
+          td.addEventListener('input', (e)=>{
+            currentData[+e.target.dataset.r][+e.target.dataset.c] = e.target.innerText.trim();
+          });
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+    }
+
+    // Create table button
+    $('createTable').addEventListener('click', ()=>{
+      const rows = parseInt($('rows').value) || 0;
+      const cols = parseInt($('cols').value) || 0;
+      if(rows < 1 || cols < 1){ alert('Jumlah baris/kolom tidak valid'); return; }
+      buildEmptyTable(rows, cols);
+    });
+
+    // Apply names
+    $('applyNames').addEventListener('click', ()=>{
+      const rn = $('rowNames').value.trim();
+      const cn = $('colNames').value.trim();
+      if(rn){
+        const arr = rn.split(',').map(s=>s.trim()).filter(s=>s!=='');
+        // adjust size: if counts mismatch, expand/shrink rowNames
+        for(let i=0;i<currentData.length;i++){
+          rowNames[i] = arr[i] || `Baris ${i+1}`;
+        }
+      }
+      if(cn){
+        const arr2 = cn.split(',').map(s=>s.trim()).filter(s=>s!=='');
+        for(let j=0;j<(currentData[0]||[]).length;j++){
+          colNames[j] = arr2[j] || `Kolom ${j+1}`;
+        }
+      }
+      renderTable();
+    });
+
+    // Fill matrix from text area (dot = row separator, comma = col separator)
+    $('fillFromText').addEventListener('click', ()=>{
+      const raw = $('matrixText').value.trim();
+      if(!raw){ alert('Isi input matriks dulu!'); return; }
+      const baris = raw.split('.').map(r=>r.trim()).filter(r=>r!=='');
+      const matriks = baris.map(r=>{
+        const cols = r.split(',').map(c=>c.trim());
+        // convert to numeric (NaN stays as 0)
+        return cols.map(x=>{
+          const n = Number(x);
+          return isNaN(n)? 0 : n;
+        });
+      });
+      // If sizes mismatch with current table:
+      const rows = matriks.length;
+      const cols = Math.max(...matriks.map(r=>r.length));
+      // normalize all rows to same columns
+      for(let i=0;i<matriks.length;i++){
+        while(matriks[i].length < cols) matriks[i].push(0);
+      }
+      currentData = matriks;
+      // adjust rowNames/colNames to match
+      rowNames = Array.from({length:rows}, (_,i)=>rowNames[i] || `Baris ${i+1}`);
+      colNames = Array.from({length:cols}, (_,i)=>colNames[i] || `Kolom ${i+1}`);
+      renderTable();
+      $('statusText').textContent = 'Status: Matriks telah diisi dari teks';
+    });
+
+    // Check numbers (positive, negative, zero)
+    $('checkNumbers').addEventListener('click', ()=>{
+      // read matrix content as comma separated numbers (like MATLAB pushbutton5)
+      const txt = $('matrixText').value.trim();
+      if(!txt){ alert('Isi input matriks dulu!'); return; }
+      // Split by comma overall (not by rows)
+      const parts = txt.split(',').map(s=>s.trim()).filter(s=>s!=='');
+
+      const nums = parts.map(p=>{
+        const n = Number(p);
+        return isNaN(n)? NaN : n;
+      });
+      if(nums.some(n=>isNaN(n))){ alert('Input harus angka!'); return; }
+
+      const adaPos = nums.some(n=>n>0);
+      const adaNeg = nums.some(n=>n<0);
+      let msg;
+      if(adaPos && adaNeg) msg = 'Input berisi positif dan negatif';
+      else if(adaPos) msg = 'Semua angka positif';
+      else if(adaNeg) msg = 'Semua angka negatif';
+      else msg = 'Semua angka 0';
+      alert(msg);
+    });
+
+    // Clear all
+    $('clearAll').addEventListener('click', ()=>{
+      $('rows').value=''; $('cols').value=''; $('rowNames').value=''; $('colNames').value='';
+      $('matrixText').value=''; $('imgInput').value='';
+      currentData = []; rowNames = []; colNames = [];
+      $('dataTable').innerHTML = '';
+      $('displayImg').src = '';
+      $('statusText').textContent = 'Status: Semua input telah dihapus';
+      alert('Semua input telah dihapus');
+    });
+
+    // Set status button (equiv to edit6 set string)
+    $('setTableMade').addEventListener('click', ()=>{
+      $('statusText').textContent = 'Status: Tabel telah dibuat';
+    });
+
+    // Image input handling (show preview)
+    $('imgInput').addEventListener('change', (e)=>{
+      const f = e.target.files[0];
+      if(!f) { $('displayImg').src=''; return; }
+      const reader = new FileReader();
+      reader.onload = function(ev){ $('displayImg').src = ev.target.result; };
+      reader.readAsDataURL(f);
+    });
+
+    // Export CSV (simple)
+    $('exportCsv').addEventListener('click', ()=>{
+      if(!currentData.length){ alert('Tidak ada data untuk diexport'); return; }
+      let csv = '';
+      // header
+      csv += ',' + colNames.map(c => `"${c.replace(/"/g,'""')}"`).join(',') + "\n";
+      for(let r=0;r<currentData.length;r++){
+        const left = `"${(rowNames[r]||(`Baris ${r+1}`)).replace(/"/g,'""')}"`;
+        csv += left + ',' + currentData[r].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',') + "\n";
+      }
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'tabel_export.csv'; document.body.appendChild(a);
+      a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // Initialize with default small table
+    buildEmptyTable(3,3);
+  </script>
 </body>
 </html>
